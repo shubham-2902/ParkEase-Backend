@@ -1,0 +1,47 @@
+server:
+  port: 8761                          # Standard Eureka port — DO NOT change
+
+spring:
+  application:
+    name: eureka-server               # Service name shown in Eureka dashboard
+
+eureka:
+  instance:
+    hostname: localhost               # In Docker, replace with container name
+  client:
+    # Eureka server does NOT register itself with itself
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+  server:
+    # Wait time before evicting unresponsive instances (ms)
+    wait-time-in-ms-when-sync-empty: 0
+    # Renewal threshold — lower for dev, keep default (0.85) in prod
+    renewal-percent-threshold: 0.49
+
+# Actuator endpoints for health monitoring
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# Logging
+logging:
+  level:
+    com.netflix.eureka: WARN
+    com.netflix.discovery: WARN
+    com.parkease: INFO
+  file:
+    name: logs/eureka-server.log
+  logback:
+    rollingpolicy:
+      max-history: 7
+      max-file-size: 10MB
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

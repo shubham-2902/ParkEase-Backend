@@ -1,0 +1,194 @@
+server:
+  port: 8080   # Gateway runs on 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  codec:
+    max-in-memory-size: 10MB
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+
+        # ================= AUTH SERVICE =================
+
+        # OAuth2 Initiation
+        - id: auth-service-oauth2-init
+          uri: lb://auth-service
+          predicates:
+            - Path=/oauth2/**
+
+        # OAuth2 Callback
+        - id: auth-service-oauth2-callback
+          uri: lb://auth-service
+          predicates:
+            - Path=/login/oauth2/**
+
+        # Public (No JWT)
+        - id: auth-service-public
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/auth/register,/api/v1/auth/login,/api/v1/auth/refresh,/api/v1/auth/forgot-password,/api/v1/auth/reset-password
+          filters:
+            - StripPrefix=0
+
+        # Protected
+        - id: auth-service-protected
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/auth/**
+          filters:
+            - StripPrefix=0
+
+        # ================= VEHICLE SERVICE =================
+        - id: vehicle-service
+          uri: lb://vehicle-service
+          predicates:
+            - Path=/api/v1/vehicles/**
+          filters:
+            - StripPrefix=0
+
+        # ================= PARKING LOT =================
+
+        # Public
+        - id: parkinglot-service-public
+          uri: lb://parkinglot-service
+          predicates:
+            - Path=/api/v1/lots/search/**,/api/v1/lots/nearby/**
+          filters:
+            - StripPrefix=0
+
+        # Protected
+        - id: parkinglot-service
+          uri: lb://parkinglot-service
+          predicates:
+            - Path=/api/v1/lots/**
+          filters:
+            - StripPrefix=0
+
+        # ================= SPOT SERVICE =================
+        - id: spot-service
+          uri: lb://spot-service
+          predicates:
+            - Path=/api/v1/spots/**
+          filters:
+            - StripPrefix=0
+
+        # ================= BOOKING SERVICE =================
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/v1/bookings/**
+          filters:
+            - StripPrefix=0
+
+        # ================= PAYMENT SERVICE =================
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/v1/payments/**
+          filters:
+            - StripPrefix=0
+
+        # ================= NOTIFICATION SERVICE =================
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/v1/notifications/**
+          filters:
+            - StripPrefix=0
+
+        # ================= ANALYTICS SERVICE =================
+        - id: analytics-service
+          uri: lb://analytics-service
+          predicates:
+            - Path=/api/v1/analytics/**
+          filters:
+            - StripPrefix=0
+
+        # ================= ADMIN SERVICE =================
+        - id: admin-service
+          uri: lb://admin-service
+          predicates:
+            - Path=/api/v1/admin/**
+          filters:
+            - StripPrefix=0
+
+
+# ================= EUREKA =================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    hostname: localhost
+    prefer-ip-address: false
+
+
+# ================= SWAGGER AGGREGATION =================
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Auth Service
+        url: /api/v1/auth/api-docs
+      - name: Vehicle Service
+        url: /api/v1/vehicles/api-docs
+      - name: Parking Lot Service
+        url: /api/v1/lots/api-docs
+      - name: Spot Service
+        url: /api/v1/spots/api-docs
+      - name: Booking Service
+        url: /api/v1/bookings/api-docs
+      - name: Payment Service
+        url: /api/v1/payments/api-docs
+      - name: Notification Service
+        url: /api/v1/notifications/api-docs
+      - name: Analytics Service
+        url: /api/v1/analytics/api-docs
+
+# ================= APP CONFIG =================
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiration: 86400000   # 24 hours
+
+  security:
+    public-paths: /api/v1/auth/register,/api/v1/auth/login,/api/v1/auth/refresh,/api/v1/auth/forgot-password,/api/v1/auth/reset-password,/oauth2/**,/login/oauth2/**,/api/v1/lots/search/**,/api/v1/lots/nearby/**,/api/v1/lots/city/**,/api/v1/lots/*,/api/v1/lots,/api/v1/spots/lot/**,/actuator/health,/actuator/info,/swagger-ui/**,/v3/api-docs/**,/swagger-ui.html,/api/v1/*/api-docs
+
+
+# ================= ACTUATOR =================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+  endpoint:
+    health:
+      show-details: always
+
+
+# ================= LOGGING =================
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.parkease.gateway: DEBUG
+  file:
+    name: logs/api-gateway.log
+  logback:
+    rollingpolicy:
+      max-history: 7
+      max-file-size: 10MB
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

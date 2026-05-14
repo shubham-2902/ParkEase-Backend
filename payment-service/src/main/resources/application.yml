@@ -1,0 +1,97 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:parkease_payment}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: ${RABBITMQ_PASSWORD:}
+    virtual-host: /
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    hostname: localhost
+    prefer-ip-address: false
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 5000
+
+# ── Razorpay REAL Configuration ────────────────────────────────
+# Step 1: Go to https://dashboard.razorpay.com
+# Step 2: Settings → API Keys → Generate Test Key
+# Step 3: Copy key_id and key_secret below
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+  currency: INR
+  receipt-prefix: PKSE                  # receipt format: PKSE-bookingId
+
+app:
+  rabbitmq:
+    exchange: parkease.exchange
+    # Consumes booking checkout/cancel events from booking-service
+    booking-events-queue: parkease.payment.events.queue
+    booking-events-routing-key: booking.checkout
+    # Publishes payment success/fail/refund to notification-service
+    payment-notification-queue: parkease.payment.notification.queue
+    payment-notification-routing-key: payment.notification
+
+springdoc:
+  api-docs:
+    path: /api/v1/payments/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+logging:
+  level:
+    com.parkease.payment: DEBUG
+    com.razorpay: INFO
+  file:
+    name: logs/payment-service.log
+  logback:
+    rollingpolicy:
+      max-history: 7
+      max-file-size: 10MB
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

@@ -1,0 +1,111 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: notification-service
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/${DB_NAME:parkease_notification}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: ${RABBITMQ_PASSWORD:}
+    virtual-host: /
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2000
+
+  # ── JavaMailSender (Gmail SMTP) ─────────────────────────────────
+  # For Gmail: Enable 2FA → App Passwords → Generate password
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:official.parkease@gmail.com}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    hostname: localhost
+    prefer-ip-address: false
+
+# ── Twilio SMS Configuration ─────────────────────────────────────
+# Get from: https://console.twilio.com
+# Free trial gives $15 credit — enough for testing
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  from-number: ${TWILIO_FROM_NUMBER:}
+  enabled: true                             # Set false to disable SMS
+
+# ── RabbitMQ Queue Names ─────────────────────────────────────────
+app:
+  rabbitmq:
+    exchange: parkease.exchange
+    # Booking events from booking-service
+    booking-notification-queue: parkease.notification.queue
+    booking-notification-routing-key: booking.notification
+    # Payment events from payment-service
+    payment-notification-queue: parkease.payment.notification.queue
+    payment-notification-routing-key: payment.notification
+
+  notification:
+    from-email: official.parkease@gmail.com
+    from-name: ParkEase Platform
+
+springdoc:
+  api-docs:
+    path: /api/v1/notifications/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+logging:
+  level:
+    com.parkease.notification: DEBUG
+    com.twilio: INFO
+  file:
+    name: logs/notification-service.log
+  logback:
+    rollingpolicy:
+      max-history: 7
+      max-file-size: 10MB
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

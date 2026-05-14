@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="content">
+        <h2 style="margin-top: 0; color: #0f172a;" th:text="${title}">Notification</h2>
+        <p th:text="${message}">Message content goes here.</p>
+        
+        <div th:if="${relatedId}" style="margin-top: 24px; padding: 16px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 14px; color: #64748b;">
+                Related to <strong th:text="${relatedType}">BOOKING</strong>: 
+                <span th:text="'#' + ${relatedId}">#12345</span>
+            </p>
+        </div>
+
+        <a href="#" class="button">Open ParkEase</a>
+    </div>
+</body>
+</html>

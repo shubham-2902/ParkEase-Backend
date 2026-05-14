@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="content">
+        <h2 style="margin-top: 0; color: #0f172a;">Booking Confirmed! 🅿️</h2>
+        <p>Hi <span th:text="${userName}">User</span>,</p>
+        <p>Your parking spot has been successfully reserved. Here are your booking details:</p>
+        
+        <table class="details-table">
+            <tr>
+                <td>Booking ID</td>
+                <td th:text="'#' + ${bookingId}">#12345</td>
+            </tr>
+            <tr>
+                <td>Parking Lot</td>
+                <td th:text="${lotName}">Central Mall Parking</td>
+            </tr>
+            <tr>
+                <td>Spot Number</td>
+                <td><span class="badge badge-success" th:text="${spotNumber}">A-12</span></td>
+            </tr>
+            <tr>
+                <td>Arrival Time</td>
+                <td th:text="${startTime}">Today, 11:00 AM</td>
+            </tr>
+            <tr>
+                <td>Departure Time</td>
+                <td th:text="${endTime}">Today, 02:00 PM</td>
+            </tr>
+            <tr>
+                <td>Estimated Fare</td>
+                <td style="color: #2563eb; font-weight: 700;" th:text="'₹' + ${estimatedFare}">₹150.00</td>
+            </tr>
+        </table>
+
+        <p>Please ensure you check in within the grace period to avoid cancellation.</p>
+        
+        <a href="#" class="button">View My Bookings</a>
+        
+        <p style="margin-top: 32px; color: #64748b; font-size: 14px;">
+            Need help? Reply to this email or visit our support center.
+        </p>
+    </div>
+</body>
+</html>
