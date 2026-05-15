@@ -1,15 +1,10 @@
 package com.parkease.booking.service.impl;
 
-import com.parkease.booking.dto.request.*;
-import com.parkease.booking.dto.response.BookingResponse;
-import com.parkease.booking.entity.Booking;
-import com.parkease.booking.enums.BookingStatus;
-import com.parkease.booking.exception.*;
-import com.parkease.booking.feign.client.*;
-import com.parkease.booking.feign.dto.*;
-import com.parkease.booking.messaging.BookingEventPublisher;
-import com.parkease.booking.repository.BookingRepository;
-import com.parkease.booking.service.BookingService;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,10 +12,24 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.List;
+import com.parkease.booking.dto.request.CreateBookingRequest;
+import com.parkease.booking.dto.request.ExtendBookingRequest;
+import com.parkease.booking.dto.response.BookingResponse;
+import com.parkease.booking.entity.Booking;
+import com.parkease.booking.enums.BookingStatus;
+import com.parkease.booking.exception.BookingNotAllowedException;
+import com.parkease.booking.exception.BookingNotFoundException;
+import com.parkease.booking.feign.client.AuthFeignClient;
+import com.parkease.booking.feign.client.ParkingLotFeignClient;
+import com.parkease.booking.feign.client.SpotFeignClient;
+import com.parkease.booking.feign.client.VehicleFeignClient;
+import com.parkease.booking.feign.dto.ParkingLotResponse;
+import com.parkease.booking.feign.dto.SpotResponse;
+import com.parkease.booking.feign.dto.UserResponse;
+import com.parkease.booking.feign.dto.VehicleResponse;
+import com.parkease.booking.messaging.BookingEventPublisher;
+import com.parkease.booking.repository.BookingRepository;
+import com.parkease.booking.service.BookingService;
 
 @Service
 @Transactional
@@ -168,13 +177,14 @@ public class BookingServiceImpl implements BookingService {
  
         Booking saved = bookingRepository.save(booking);
  
-        // ── STEP 7: Reserve/Occupy spot via spot-service (Feign) ────
+        // ── STEP 7: Occupy spot ONLY if it's a Walk-In (Physical Lock) ──
+        // Future pre-bookings do NOT physically lock the spot anymore.
         try {
             if (isWalkIn) {
                 spotFeignClient.occupySpot(request.getSpotId(), saved.getId());
-            } else {
-                spotFeignClient.reserveSpot(request.getSpotId(), saved.getId());
             }
+            // For PRE_BOOKING, we don't call spotFeignClient.reserveSpot() here.
+            // The spot stays AVAILABLE in the spot-service, but is "Time-Locked" in booking-service.
         } catch (Exception e) {
             // Rollback booking if spot action fails
             bookingRepository.delete(saved);
@@ -433,7 +443,14 @@ public class BookingServiceImpl implements BookingService {
                 .map(this::mapToResponse)
                 .sorted((a, b) -> b.getCreatedAt()
                         .compareTo(a.getCreatedAt()))
-                .toList();
+                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getOccupiedSpotIds(Long lotId, LocalDateTime start, LocalDateTime end) {
+        logger.info("Checking occupied spots for lot {} between {} and {}", lotId, start, end);
+        return bookingRepository.findOccupiedSpotIds(lotId, start, end);
     }
 
     // ── CALCULATE FARE ────────────────────────────────────────────

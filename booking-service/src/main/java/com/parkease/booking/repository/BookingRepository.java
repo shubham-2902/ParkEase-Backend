@@ -56,6 +56,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("spotId")    Long spotId,
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime")   LocalDateTime endTime);
+            
+    // Get all spot IDs that have a booking in this window
+    @Query("SELECT DISTINCT b.spotId FROM Booking b " +
+           "WHERE b.lotId = :lotId " +
+           "AND b.status IN ('RESERVED', 'ACTIVE') " +
+           "AND b.startTime < :endTime " +
+           "AND b.endTime > :startTime")
+    List<Long> findOccupiedSpotIds(
+            @Param("lotId")     Long lotId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime")   LocalDateTime endTime);
 
     // Bookings in date range for analytics
     @Query("SELECT b FROM Booking b WHERE b.lotId = :lotId " +

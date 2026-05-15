@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -162,5 +163,16 @@ public class BookingController {
             @RequestHeader("X-User-Id") Long userId) {
         return ResponseEntity.ok(
             Map.of("fare", bookingService.calculateFare(id, userId)));
+    }
+
+    // ── GET /api/v1/bookings/occupied-spots ────────────────────────
+    @GetMapping("/occupied-spots")
+    @Operation(summary = "Get IDs of spots already booked in a time window")
+    public ResponseEntity<List<Long>> getOccupiedSpots(
+            @RequestParam Long lotId,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) LocalDateTime endTime) {
+        return ResponseEntity.ok(
+                bookingService.getOccupiedSpotIds(lotId, startTime, endTime));
     }
 }

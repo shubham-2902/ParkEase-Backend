@@ -22,6 +22,7 @@ public interface BookingService {
     List<BookingResponse> getBookingsByLot(Long lotId);
     List<BookingResponse> getBookingsByStatus(BookingStatus status);
     List<BookingResponse> getBookingHistory(Long userId);
+    List<Long> getOccupiedSpotIds(Long lotId, java.time.LocalDateTime start, java.time.LocalDateTime end);
 
     Double calculateFare(Long bookingId, Long userId);
     void   cancelExpiredBookings();
