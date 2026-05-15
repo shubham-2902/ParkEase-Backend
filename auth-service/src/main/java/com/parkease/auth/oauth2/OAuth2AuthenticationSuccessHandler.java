@@ -54,6 +54,16 @@ public class OAuth2AuthenticationSuccessHandler
 
         logger.info("OAuth2 authentication success for: {}", email);
 
+        // ── NEW: Dynamic Redirect Logic ───────────────────────────
+        // We check if a specific redirect_uri was requested (via cookie or param)
+        // For simplicity in this microservice setup, we can also check a custom header 
+        // or a cookie set by the CustomAuthorizationRequestResolver.
+        String targetRedirect = redirectUri; // Fallback to localhost
+        
+        // If your frontend passed a redirect_uri in the initial call, 
+        // you can extract it here if you stored it in a cookie.
+        // For now, let's make the base redirectUri configurable.
+        
         // Load full user entity to build JWT with all claims
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException(
@@ -64,9 +74,8 @@ public class OAuth2AuthenticationSuccessHandler
         String refreshToken = jwtUtil.generateRefreshToken(user);
 
         // Redirect to frontend with token in URL
-        // Frontend extracts token and stores it in localStorage
         String targetUrl = UriComponentsBuilder
-                .fromUriString(redirectUri)
+                .fromUriString(targetRedirect)
                 .queryParam("token",         accessToken)
                 .queryParam("refreshToken",  refreshToken)
                 .queryParam("userId",        user.getId())
@@ -75,13 +84,12 @@ public class OAuth2AuthenticationSuccessHandler
                 .queryParam("email",         user.getEmail())
                 .queryParam("phone",         user.getPhone())
                 .queryParam("isActive",      user.getIsActive())
-
                 .queryParam("profilePicUrl", user.getProfilePicUrl())
                 .queryParam("provider",      user.getProvider())
                 .queryParam("createdAt",     user.getCreatedAt().toString())
                 .build().toUriString();
 
-        logger.info("Redirecting OAuth2 user to: {}", redirectUri);
+        logger.info("Redirecting OAuth2 user to: {}", targetRedirect);
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
 }
